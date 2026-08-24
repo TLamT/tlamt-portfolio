@@ -138,6 +138,24 @@ export const PROJECT_META: Record<string, ProjectMeta> = {
     descriptionEn:
       "A lightweight todo list — add, tick, delete. Simple and direct. Stay tidy in life and in code.",
   },
+  Travel: {
+    id: "Travel",
+    name: "旅行分帳",
+    vibe: "去玩唔使嘈",
+    tagline: "旅費一目了然",
+    description:
+      "同朋友去旅行最怕計數。幫你記低開支、分好邊個俾邊個，旅程完結一睇就知欠幾多，友誼永固。",
+    tags: ["TypeScript", "React", "旅遊"],
+    accent: "oklch(0.74 0.15 180)",
+    emoji: "✈️",
+    featured: true,
+    liveUrl: "https://travel-split-murex.vercel.app",
+    nameEn: "Travel Split",
+    vibeEn: "Split, not squabble",
+    taglineEn: "Every penny accounted for",
+    descriptionEn:
+      "Trips are for fun, not arguing over money. Track shared expenses, see who owes whom, and settle up fairly when the trip ends.",
+  },
 }
 
 export const GITHUB_USERNAME = "TLamT"
