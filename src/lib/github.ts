@@ -1,8 +1,16 @@
 import { cache } from "react"
 
-import { GITHUB_USERNAME, PROJECT_META, type ProjectMeta } from "@/lib/projects"
+import readmeAssets from "@/lib/readme-assets.json"
+import {
+  GITHUB_HOME,
+  GITHUB_USERNAME,
+  PROJECT_META,
+  type ProjectMeta,
+} from "@/lib/projects"
 
 const GITHUB_API = "https://api.github.com"
+const REVALIDATE_SECONDS = 3600
+const MAX_README_LENGTH = 12000
 
 type GitHubRepo = {
   name: string
@@ -31,14 +39,19 @@ export type Project = ProjectMeta & {
   updatedAt: string
   defaultBranch: string
   topics: string[]
+  /** False when GitHub is unavailable and we fell back to local metadata. */
+  live: boolean
 }
 
-const SKIP = new Set([
-  "Test",
-  "demo-github",
-  "skills-communicate-using-markdown",
-  "tlamt-portfolio",
-])
+const SKIP = new Set(["tlamt-portfolio"])
+const ASSET_MAP = readmeAssets as Record<string, string>
+const ASSET_ENTRIES = Object.entries(ASSET_MAP).sort(
+  ([a], [b]) => b.length - a.length
+)
+
+export function githubRawBase(repo: string, branch: string): string {
+  return `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${repo}/${branch}/`
+}
 
 async function fetchGitHub(path: string): Promise<Response> {
   return fetch(`${GITHUB_API}${path}`, {
@@ -48,15 +61,39 @@ async function fetchGitHub(path: string): Promise<Response> {
         ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
         : {}),
     },
-    cache: "no-store",
+    next: { revalidate: REVALIDATE_SECONDS, tags: ["github"] },
   })
+}
+
+function sanitizeReadme(content: string, repo: string, branch: string): string {
+  const rawBase = githubRawBase(repo, branch)
+
+  const resolved = content
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, "")
+    .replace(/\son[a-z]+="[^"]*"/gi, "")
+    .replace(/javascript:/gi, "")
+    .replace(
+      /(!?\[[^\]]*\]\()(\.\/|\/)?([^)\s]+)(\))/g,
+      (_match, open: string, _lead: string | undefined, path: string, close: string) => {
+        if (/^(https?:|#|mailto:)/i.test(path)) return `${open}${path}${close}`
+        const url = new URL(path.replace(/^\.?\//, ""), rawBase).toString()
+        return `${open}${url}${close}`
+      }
+    )
+
+  return ASSET_ENTRIES.reduce(
+    (text, [remote, local]) => text.split(remote).join(local),
+    resolved
+  ).slice(0, MAX_README_LENGTH)
 }
 
 export const getProjects = cache(async (): Promise<Project[]> => {
   const res = await fetchGitHub(`/users/${GITHUB_USERNAME}/repos?per_page=100`)
   if (!res.ok) {
-    console.error(`GitHub API failed: ${res.status}`)
-    return []
+    // Rate-limited or offline — the hand-written metadata is the graceful fallback.
+    return Object.values(PROJECT_META).map(fromMeta)
   }
 
   const repos: GitHubRepo[] = await res.json()
@@ -76,7 +113,7 @@ export const getProject = cache(
     if (!meta) return null
 
     const res = await fetchGitHub(`/repos/${GITHUB_USERNAME}/${slug}`)
-    if (!res.ok) return null
+    if (!res.ok) return fromMeta(meta)
 
     const repo: GitHubRepo = await res.json()
     if (repo.private) return null
@@ -89,23 +126,33 @@ export const getReadme = cache(
     repo: string,
     branch: string
   ): Promise<{ content: string; isMarkdown: boolean } | null> => {
-    const res = await fetch(
-      `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${repo}/${branch}/README.md`,
-      { cache: "no-store" }
-    )
-    if (!res.ok) {
-      const resHtml = await fetch(
-        `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${repo}/${branch}/readme.md`,
-        { cache: "no-store" }
+    const load = async (name: string) => {
+      const res = await fetch(
+        `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${repo}/${branch}/${name}`,
+        { next: { revalidate: REVALIDATE_SECONDS } }
       )
-      if (!resHtml.ok) return null
-      const html = await resHtml.text()
-      return html.trim().length > 0 ? { content: html, isMarkdown: true } : null
+      return res.ok ? sanitizeReadme(await res.text(), repo, branch) : null
     }
-    const content = await res.text()
-    return content.trim().length > 0 ? { content, isMarkdown: true } : null
+
+    const content = (await load("README.md")) ?? (await load("readme.md"))
+    return content ? { content, isMarkdown: true } : null
   }
 )
+
+function fromMeta(meta: ProjectMeta): Project {
+  return {
+    ...meta,
+    repo: meta.id,
+    repoUrl: `${GITHUB_HOME}/${meta.id}`,
+    homepage: meta.liveUrl ?? null,
+    language: null,
+    stars: 0,
+    updatedAt: "",
+    defaultBranch: "main",
+    topics: [],
+    live: false,
+  }
+}
 
 function toProject(repo: GitHubRepo): Project {
   const meta = PROJECT_META[repo.name]
@@ -113,19 +160,17 @@ function toProject(repo: GitHubRepo): Project {
   return {
     id: repo.name,
     name: meta?.name ?? repo.name,
-    vibe: meta?.vibe ?? "實驗中",
-    tagline: meta?.tagline ?? repo.name,
     description:
       meta?.description ?? repo.description ?? "暫時未有描述，等我寫返先。",
     tags: meta?.tags ?? [repo.language ?? "未知"],
-    accent: meta?.accent ?? "oklch(0.68 0.24 335)",
-    emoji: meta?.emoji ?? "✨",
     featured: meta?.featured,
     nameEn: meta?.nameEn ?? repo.name,
-    vibeEn: meta?.vibeEn ?? "In the works",
-    taglineEn: meta?.taglineEn ?? repo.name,
     descriptionEn:
       meta?.descriptionEn ?? repo.description ?? "No description yet — I'll write one soon.",
+    why: meta?.why ?? "",
+    whyEn: meta?.whyEn ?? "",
+    learned: meta?.learned ?? "",
+    learnedEn: meta?.learnedEn ?? "",
     repo: repo.name,
     repoUrl: repo.html_url,
     homepage: meta?.liveUrl ?? repo.homepage,
@@ -134,5 +179,6 @@ function toProject(repo: GitHubRepo): Project {
     updatedAt: repo.pushed_at,
     defaultBranch: repo.default_branch,
     topics: repo.topics,
+    live: true,
   }
 }

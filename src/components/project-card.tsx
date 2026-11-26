@@ -6,39 +6,26 @@ import { ArrowUpRight } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { useLocale } from "@/lib/i18n"
 import type { Project } from "@/lib/github"
+import { localeHref } from "@/lib/site"
 
 export function ProjectCard({ project }: { project: Project }) {
   const locale = useLocale()
   const isEn = locale === "en"
+  const name = isEn ? project.nameEn : project.name
+  const description = isEn ? project.descriptionEn : project.description
 
   return (
     <Link
-      href={`/projects/${project.id}`}
-      style={{ ["--neon" as string]: project.accent }}
-      className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card/60 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[color:var(--neon)] hover:neon-glow"
+      href={localeHref(`/projects/${project.id}`, isEn)}
+      className="group relative flex h-full min-h-56 flex-col overflow-hidden rounded-3xl border border-border bg-card/60 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-foreground/25"
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="flex size-14 items-center justify-center rounded-2xl border border-border neon-bg text-3xl neon-glow animate-neon-pulse transition-transform duration-300 group-hover:scale-110">
-          {project.emoji}
-        </span>
-        <ArrowUpRight className="size-5 text-muted-foreground transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:neon-text" />
+        <h3 className="text-xl font-bold tracking-tight">{name}</h3>
+        <ArrowUpRight className="size-5 shrink-0 text-muted-foreground transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <h3 className="text-xl font-bold tracking-tight">
-          {isEn ? project.nameEn : project.name}
-        </h3>
-        <span className="rounded-full border border-border neon-bg px-2.5 py-0.5 text-xs text-[color:var(--neon)]">
-          {isEn ? project.vibeEn : project.vibe}
-        </span>
-      </div>
-
-      <p className="mt-1 text-sm italic text-muted-foreground">
-        「{isEn ? project.taglineEn : project.tagline}」
-      </p>
-
-      <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-foreground/80">
-        {isEn ? project.descriptionEn : project.description}
+      <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-foreground/80">
+        {description}
       </p>
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">

@@ -1,70 +1,52 @@
-# TLamT · 霓虹 Side Projects ✨
+# TLamT · Side Projects
 
-> 🔗 網址：**[https://tlamt-portfolio.vercel.app](https://tlamt-portfolio.vercel.app)**
+Portfolio site for TLamT. Built with Next.js 16 (App Router), TypeScript and Tailwind CSS v4.
 
-香港人 **TLamT** 嘅 side projects 展示網站。以霓虹色為主題，將 GitHub 上嘅公開專案一次過晒出嚟，每個專案都帶住自己嘅 **vibe**。
-
-## 功能
-
-- **首頁（`/`）** — 霓虹 hero + 技術 marquee + 專案卡片網格 + 「我做緊啲咩嘢」vibe 區
-- **專案詳情頁（`/projects/[slug]`）** — 每個專案嘅描述、標籤、vibe、GitHub 連結，仲有渲染出嚟嘅 README
-- **資料自動同步** — 專案清單同 README 直接由 **GitHub API** 攞，無快取（`no-store`），改完 GitHub 即刻反映，唔使手動維護
-- **繁體中文內容** — 全站廣東話/中文
-
-## 技術棧
-
-| 技術 | 用途 |
-| --- | --- |
-| Next.js 16 (App Router) | 框架（Server Components） |
-| React 19 | UI |
-| TypeScript | 類型安全 |
-| Tailwind CSS v4 | 霓虹樣式 |
-| shadcn/ui (Radix) | 元件（button, badge） |
-| lucide-react | 圖示 |
-| GitHub REST API | 專案 + README 資料 |
-| react-markdown | README 渲染 |
-
-## 點樣跑
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-開 `http://localhost:3000`。
+Open `http://localhost:3000`.
 
-## 資料來源
+Other scripts:
 
-- **專案列表**：`https://api.github.com/users/TLamT/repos`（跳過 fork / archived / 指定嘅 repo）
-- **README**：`https://raw.githubusercontent.com/TLamT/<repo>/<branch>/README.md`
-- **中文資料**：每個專案嘅中文名、vibe、描述寫死喺 `src/lib/projects.ts`，方便自己執。
-
-> GitHub API 冇 token 嘅話每小時限 60 次。網站係「每次開頁即時攞」、冇快取，多人瀏覽／狂 F5 有可能撞限額（頁面會顯示暫時攞唔到資料）。想安心可以喺環境變數加 `GITHUB_TOKEN`，喺 `src/lib/github.ts` 加上 `Authorization` header 即可。
-
-## 項目結構
-
-```
-src/
-├── app/
-│   ├── layout.tsx              # 根 layout（強制暗色霓虹）
-│   ├── page.tsx                # 首頁
-│   ├── projects/[slug]/page.tsx# 專案詳情頁
-│   ├── manifest.ts             # PWA manifest
-│   └── globals.css             # 霓虹主題 + 動畫
-├── components/
-│   ├── hero.tsx                # 首頁 hero
-│   ├── vibe-marquee.tsx        # 技術跑馬燈
-│   ├── project-card.tsx        # 專案卡片
-│   ├── markdown.tsx            # README 渲染
-│   └── ui/                     # shadcn/ui 元件
-└── lib/
-    ├── projects.ts             # 中文資料 + vibe 設定
-    ├── github.ts               # GitHub API 資料層
-    └── utils.ts
+```bash
+npm run lint
+npm run build
+npm run start
 ```
 
-## 加新專案
+## Environment variables
 
-1. 喺 GitHub push 一個公開 repo
-2. 喺 `src/lib/projects.ts` 加一項 meta（中文名、vibe、描述、顏色）
-3. 完成 — 首頁同詳情頁會自動出現
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GITHUB_TOKEN` | No | Raises the GitHub API rate limit from 60 to 5,000 requests/hour. |
+| `NEXT_PUBLIC_SITE_URL` | No | Canonical domain used in metadata, sitemap and robots. Defaults to `https://tlamt-portfolio.vercel.app`. |
+
+Put them in `.env.local`.
+
+## Where the data comes from
+
+- Repo list: `https://api.github.com/users/TLamT/repos`
+- README: `https://raw.githubusercontent.com/TLamT/<repo>/<branch>/README.md`
+- Requests use ISR (`next.revalidate: 3600`) in `src/lib/github.ts`, so a deploy does not hit GitHub on every page view. Project pages render on first visit instead of at build time, so builds do not need a GitHub token.
+- Raw HTML in READMEs is allow-listed by a small sanitizer in `src/components/markdown.tsx`; README images are served locally from `public/projects/readme/<repo>/` via the generated `src/lib/readme-assets.json` map.
+- Human-written names, descriptions, tags and the "why / what I learned" notes live in `src/lib/projects.ts`.
+- Screenshots live in `public/projects/<repo-name>.png` and are shown on project detail pages only; homepage cards are text-only.
+
+## Add a project
+
+1. Push a public repo to GitHub.
+2. Add an entry to `src/lib/projects.ts`. The key must match the GitHub repo name exactly, and write both locales for the name, description, "why" and "what I learned" fields.
+3. Take a screenshot and save it as `public/projects/<repo-name>.png`. It will appear on that project's detail page.
+4. Run `npm run localize-readmes` whenever a README image changes. It downloads images into `public/projects/readme/<repo-name>/` and writes `src/lib/readme-assets.json`.
+5. That's it — homepage cards pick up the project metadata and detail pages pick up the screenshot.
+
+## Languages and SEO
+
+- Default locale is `zh-HK` at `/`.
+- English is at `?lang=en`; the locale switcher updates the URL and the server-generated metadata together.
+- `sitemap.xml` and `robots.txt` are generated from `src/app/sitemap.ts` and `src/app/robots.ts`.

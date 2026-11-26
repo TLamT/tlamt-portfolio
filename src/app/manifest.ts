@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next"
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "TLamT · 霓虹 Side Projects",
+    name: "TLamT · Side Projects",
     short_name: "TLamT",
     description:
-      "香港人 TLamT 嘅 side projects 大集合，全部有種霓虹 vibe。",
+      "香港人 TLamT 收工後整嘅 web 嘢 —— 壽司郎排隊、2048、巴士同天氣。",
     start_url: "/",
     display: "standalone",
     background_color: "#0f0b1a",

@@ -57,7 +57,6 @@
   --animate-blob: blob 12s ease-in-out infinite;
   --animate-shimmer: shimmer 8s linear infinite;
   --animate-neon-pulse: neon-pulse 3.2s ease-in-out infinite;
-  --animate-blink: blink 1s step-end infinite;
   --animate-rise: rise 3s linear forwards;
 
   @keyframes marquee {
@@ -85,16 +84,6 @@
     }
     50% {
       box-shadow: 0 0 38px -4px color-mix(in oklab, var(--neon) 85%, transparent);
-    }
-  }
-
-  @keyframes blink {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0;
     }
   }
 
@@ -299,11 +288,15 @@
 }
 
 .reveal {
-  opacity: 0;
-  transform: translateY(24px);
   transition:
     opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Only hide when JS has attached an observer, so content stays visible without JS. */
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(24px);
   will-change: opacity, transform;
 }
 
@@ -326,12 +319,12 @@
   .animate-blob,
   .animate-shimmer,
   .animate-neon-pulse,
-  .animate-blink,
   .animate-rise {
     animation: none !important;
   }
 
-  .reveal {
+  .reveal,
+  .reveal-pending {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
@@ -386,7 +379,7 @@
 }
 
 .markdown a {
-  @apply text-[color:var(--neon)] underline underline-offset-4;
+  @apply text-foreground underline underline-offset-4;
 }
 
 .markdown code {

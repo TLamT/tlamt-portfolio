@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import { GithubIcon } from "@/components/icons"
 import { useT } from "@/lib/i18n"
 import { GITHUB_HOME } from "@/lib/projects"
-import { Typewriter } from "@/components/typewriter"
 
 const FLOATING = [
   { emoji: "🍣", className: "left-[8%] top-8 animate-float text-4xl sm:text-5xl" },
@@ -40,22 +39,17 @@ export function Hero() {
         </span>
       ))}
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center px-4 py-28 text-center sm:px-6 sm:py-36">
+      <div className="mx-auto flex min-h-[calc(100svh-182px)] w-full max-w-none flex-col items-center justify-center px-4 py-16 text-center sm:min-h-[calc(100svh-150px)] sm:px-6 sm:py-20 lg:px-10 2xl:px-16">
         <p className="animate-fade-up rounded-full border border-border bg-card/60 px-4 py-1.5 text-sm text-muted-foreground">
           {t("hero.badge")}
         </p>
 
         <h1 className="animate-fade-up mt-6 max-w-3xl text-balance text-5xl font-black leading-[1.05] tracking-tight [animation-delay:80ms] sm:text-7xl">
-          {t("hero.titleA")}{" "}
-          <span className="text-gradient">{t("hero.titleB")}</span>
+          {t("hero.titleA")} {t("hero.titleB")}
         </h1>
 
         <p className="animate-fade-up mt-6 max-w-xl text-balance text-lg text-muted-foreground [animation-delay:160ms]">
           {t("hero.subtitle")}
-        </p>
-
-        <p className="animate-fade-up mt-5 text-lg [animation-delay:200ms]">
-          {t("hero.doing")} <Typewriter />
         </p>
 
         <div className="animate-fade-up mt-10 flex flex-wrap items-center justify-center gap-3 [animation-delay:240ms]">

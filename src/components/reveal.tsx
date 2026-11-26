@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, type ReactNode } from "react"
 
 export function Reveal({
   children,
@@ -11,21 +11,17 @@ export function Reveal({
   delay?: number
   className?: string
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    if (!node || typeof IntersectionObserver === "undefined") return
 
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (typeof IntersectionObserver === "undefined") {
-      setVisible(true)
-      return
-    }
+    node.classList.add("reveal-pending")
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setVisible(true)
+            node.classList.remove("reveal-pending")
+            node.classList.add("reveal-in")
             io.disconnect()
             break
           }
@@ -33,14 +29,18 @@ export function Reveal({
       },
       { threshold: 0.15, rootMargin: "0px 0px -48px 0px" }
     )
-    io.observe(el)
-    return () => io.disconnect()
+    io.observe(node)
+
+    return () => {
+      io.disconnect()
+      node.classList.remove("reveal-pending", "reveal-in")
+    }
   }, [])
 
   return (
     <div
       ref={ref}
-      className={`reveal ${visible ? "reveal-in" : ""} ${className}`}
+      className={`reveal ${className}`}
       style={{ transitionDelay: delay ? `${delay}ms` : undefined }}
     >
       {children}

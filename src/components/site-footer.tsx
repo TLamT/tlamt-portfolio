@@ -1,7 +1,6 @@
 "use client"
 
 import Link from "next/link"
-import { Heart } from "lucide-react"
 
 import { GithubIcon } from "@/components/icons"
 import { useT } from "@/lib/i18n"
@@ -11,12 +10,9 @@ export function SiteFooter() {
   const t = useT()
 
   return (
-    <footer className="border-t border-border/60">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6">
-        <p className="flex items-center gap-1.5">
-          {t("footer.by")} <Heart className="size-3.5 fill-current text-rose-400" />{" "}
-          {t("footer.side")}
-        </p>
+    <footer className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background">
+      <div className="mx-auto flex w-full max-w-none flex-col items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:px-6 lg:px-10 2xl:px-16">
+        <p>{t("footer.by")}</p>
         <Link
           href={GITHUB_HOME}
           target="_blank"
