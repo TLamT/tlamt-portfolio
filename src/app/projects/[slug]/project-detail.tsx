@@ -24,9 +24,11 @@ function formatDate(iso: string, locale: "zh-HK" | "en"): string {
 export function ProjectDetail({
   project,
   readme,
+  hasScreenshot,
 }: {
   project: Project
   readme: { content: string; isMarkdown: boolean } | null
+  hasScreenshot: boolean
 }) {
   const t = useT()
   const locale = useLocale()
@@ -87,17 +89,19 @@ export function ProjectDetail({
             </p>
           )}
 
-          <div className="relative mx-auto mt-8 aspect-[16/10] w-full max-w-[1800px] overflow-hidden rounded-2xl border border-border bg-muted/30">
-            <Image
-              src={`/projects/${project.id}.png`}
-              alt={`${name} screenshot`}
-              fill
-              sizes="(max-width: 896px) 100vw, 896px"
-              loading="eager"
-              fetchPriority="high"
-              className="object-cover object-top"
-            />
-          </div>
+          {hasScreenshot && (
+            <div className="relative mx-auto mt-8 aspect-[16/10] w-full max-w-[1800px] overflow-hidden rounded-2xl border border-border bg-muted/30">
+              <Image
+                src={`/projects/${project.id}.png`}
+                alt={`${name} screenshot`}
+                fill
+                sizes="(max-width: 896px) 100vw, 896px"
+                loading="eager"
+                fetchPriority="high"
+                className="object-cover object-top"
+              />
+            </div>
+          )}
 
           {project.live && (
             <dl className="mx-auto mt-8 grid max-w-[1800px] gap-3 text-sm sm:grid-cols-3">

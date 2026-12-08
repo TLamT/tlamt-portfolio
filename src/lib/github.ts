@@ -1,6 +1,7 @@
 import { cache } from "react"
 
 import { githubRawBase } from "@/lib/github-url"
+import { GENERATED, metaFor } from "@/lib/project-meta"
 import readmeAssets from "@/lib/readme-assets.json"
 import {
   GITHUB_HOME,
@@ -89,8 +90,11 @@ function sanitizeReadme(content: string, repo: string, branch: string): string {
 export const getProjects = cache(async (): Promise<Project[]> => {
   const res = await fetchGitHub(`/users/${GITHUB_USERNAME}/repos?per_page=100`)
   if (!res.ok) {
-    // Rate-limited or offline — the hand-written metadata is the graceful fallback.
-    return Object.values(PROJECT_META).map(fromMeta)
+    // Rate-limited or offline — local metadata is the graceful fallback.
+    return [
+      ...Object.values(PROJECT_META),
+      ...Object.values(GENERATED).filter((meta) => !PROJECT_META[meta.id]),
+    ].map(fromMeta)
   }
 
   const repos: GitHubRepo[] = await res.json()
@@ -106,11 +110,22 @@ export const getProjects = cache(async (): Promise<Project[]> => {
 
 export const getProject = cache(
   async (slug: string): Promise<Project | null> => {
-    const meta = PROJECT_META[slug]
-    if (!meta) return null
+    const manual = PROJECT_META[slug]
+    const auto = GENERATED[slug]
+
+    // Unknown slug: only show it if the repo really exists.
+    if (!manual && !auto) {
+      const res = await fetchGitHub(`/repos/${GITHUB_USERNAME}/${slug}`)
+      if (!res.ok) return null
+      return toProject(await res.json())
+    }
 
     const res = await fetchGitHub(`/repos/${GITHUB_USERNAME}/${slug}`)
-    if (!res.ok) return fromMeta(meta)
+    if (!res.ok) {
+      // Keep hand-written projects alive through a GitHub outage, but never
+      // leave a dead link for a generated one.
+      return manual ? fromMeta(manual) : null
+    }
 
     const repo: GitHubRepo = await res.json()
     if (repo.private) return null
@@ -152,7 +167,7 @@ function fromMeta(meta: ProjectMeta): Project {
 }
 
 function toProject(repo: GitHubRepo): Project {
-  const meta = PROJECT_META[repo.name]
+  const meta = metaFor(repo.name)
 
   return {
     id: repo.name,

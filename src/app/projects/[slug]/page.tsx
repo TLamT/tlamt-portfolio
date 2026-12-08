@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { notFound } from "next/navigation";
 
 import { getProject, getReadme } from "@/lib/github";
@@ -49,6 +51,15 @@ export default async function ProjectPage({
   if (!project) notFound();
 
   const readme = await getReadme(project.repo, project.defaultBranch);
+  const hasScreenshot = existsSync(
+    path.join(process.cwd(), "public", "projects", `${project.id}.png`)
+  );
 
-  return <ProjectDetail project={project} readme={readme} />;
+  return (
+    <ProjectDetail
+      project={project}
+      readme={readme}
+      hasScreenshot={hasScreenshot}
+    />
+  );
 }
