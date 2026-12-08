@@ -117,6 +117,42 @@ test("parseGeneratedCopy 拒絕唔係 JSON 嘅回覆", () => {
   )
 })
 
+test("parseGeneratedCopy 只准 http(s) markdown link", () => {
+  const allowed = {
+    ...validCopy(),
+    learned: `${validCopy().learned} [參考](https://example.com)`,
+  }
+  assert.doesNotThrow(() =>
+    parseGeneratedCopy(JSON.stringify(allowed), { repoName: "r" })
+  )
+
+  const relative = {
+    ...validCopy(),
+    learned: `${validCopy().learned} [參考](./local-file)`,
+  }
+  assert.throws(
+    () => parseGeneratedCopy(JSON.stringify(relative), { repoName: "r" }),
+    /markdown link/
+  )
+})
+
+test("parseGeneratedCopy 英文 why/learned 上限放寬 1.8 倍", () => {
+  const long = {
+    ...validCopy(),
+    whyEn: "a".repeat(400),
+    learnedEn: "b".repeat(540),
+  }
+  assert.doesNotThrow(() =>
+    parseGeneratedCopy(JSON.stringify(long), { repoName: "r" })
+  )
+
+  const tooLong = { ...validCopy(), whyEn: "a".repeat(541) }
+  assert.throws(
+    () => parseGeneratedCopy(JSON.stringify(tooLong), { repoName: "r" }),
+    /whyEn/
+  )
+})
+
 test("buildPrompt 講明冇 README 唔准推測", () => {
   const prompt = buildPrompt({
     repo: { name: "r", description: "desc" },

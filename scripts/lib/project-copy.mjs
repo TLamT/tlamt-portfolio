@@ -20,12 +20,13 @@ const LENGTH_LIMITS = {
   description: [30, 160],
   descriptionEn: [20, 220],
   why: [40, 300],
-  whyEn: [40, 300],
+  whyEn: [40, 540],
   learned: [40, 300],
-  learnedEn: [40, 300],
+  learnedEn: [40, 540],
 }
 
 const FORBIDDEN = /<script|javascript:/i
+const MARKDOWN_LINK = /\[[^\]]*\]\(([^)]*)\)/g
 
 export function filterEligibleRepos(repos, { manualKeys = new Set() } = {}) {
   return repos.filter(
@@ -178,6 +179,13 @@ export function parseGeneratedCopy(raw, { repoName } = {}) {
     }
     if (FORBIDDEN.test(value)) {
       throw new Error(`generated field ${key} contains forbidden script/HTML`)
+    }
+    for (const match of value.matchAll(MARKDOWN_LINK)) {
+      if (!/^https?:\/\//i.test(match[1].trim())) {
+        throw new Error(
+          `generated field ${key} contains a markdown link that is not an http(s) URL`
+        )
+      }
     }
     const [min, max] = LENGTH_LIMITS[key]
     const length = [...value.trim()].length
