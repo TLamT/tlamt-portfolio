@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test \"scripts/lib/**/*.test.mjs\"",
+    "generate-copy": "node scripts/generate-project-copy.mjs",
     "localize-readmes": "node scripts/localize-readme-images.mjs"
   },
   "dependencies": {
