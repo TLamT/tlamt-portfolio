@@ -11,6 +11,9 @@ export type ProjectMeta = {
   whyEn: string
   learned: string
   learnedEn: string
+  auto?: boolean
+  generatedAt?: string
+  sourceHash?: string
 }
 
 export const PROJECT_META: Record<string, ProjectMeta> = {
