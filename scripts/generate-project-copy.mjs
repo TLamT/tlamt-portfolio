@@ -112,22 +112,33 @@ export async function run({
   const options = parseArgs(args)
   const warnings = []
 
-  const reposRes = await fetchImpl(
-    `${GITHUB_API}/users/${USERNAME}/repos?per_page=100`,
-    {
-      headers: {
-        Accept: "application/vnd.github+json",
-        ...(env.GITHUB_TOKEN
-          ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` }
-          : {}),
-      },
+  // GitHub returns at most 100 repos per page. Walk every page so pruning can
+  // never mistake a repo on page 2+ for a deleted one.
+  const repos = []
+  for (let page = 1; page <= 10; page += 1) {
+    const reposRes = await fetchImpl(
+      `${GITHUB_API}/users/${USERNAME}/repos?per_page=100&page=${page}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          ...(env.GITHUB_TOKEN
+            ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` }
+            : {}),
+        },
+      }
+    )
+    if (!reposRes.ok) {
+      log(`GitHub repo list failed with status ${reposRes.status}`)
+      return { exitCode: 1, changed: false, warnings }
     }
-  )
-  if (!reposRes.ok) {
-    log(`GitHub repo list failed with status ${reposRes.status}`)
-    return { exitCode: 1, changed: false, warnings }
+    const batch = await reposRes.json()
+    if (!Array.isArray(batch)) {
+      log("GitHub repo list returned an unexpected payload.")
+      return { exitCode: 1, changed: false, warnings }
+    }
+    repos.push(...batch)
+    if (batch.length < 100) break
   }
-  const repos = await reposRes.json()
 
   const projectsFile = path.join(cwd, "src", "lib", "projects.ts")
   const generatedFile = path.join(cwd, "src", "lib", "generated-projects.json")

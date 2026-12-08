@@ -169,6 +169,34 @@ test("引號包住嘅手寫 key 都會當成 manual", async () => {
   assert.match(logs.join("\n"), /to generate: none/)
 })
 
+test("分頁抓齊超過 100 個 repo，唔會誤 prune", async () => {
+  const page1 = Array.from({ length: 100 }, (_, index) =>
+    makeRepo({ name: `repo-${index}` })
+  )
+  const tail = makeRepo({ name: "tail-repo" })
+  const logs = []
+  const res = await run({
+    args: ["--dry-run"],
+    env: {},
+    cwd: "C:/repo",
+    fetchImpl: async (url) => {
+      const href = String(url)
+      if (href.includes("page=2")) return jsonResponse([tail])
+      if (href.includes("/users/") && href.includes("/repos")) {
+        return jsonResponse(page1)
+      }
+      return new Response("", { status: 404 })
+    },
+    readFile: fakeReadFile({}),
+    writeFile: async () => {},
+    log: (line) => logs.push(String(line)),
+  })
+  assert.equal(res.exitCode, 0)
+  const output = logs.join("\n")
+  assert.match(output, /repo-0/)
+  assert.match(output, /tail-repo/)
+})
+
 test("AI 失敗兩次 → exitCode 1，唔寫壞 entry", async () => {
   const writes = []
   const res = await run({
