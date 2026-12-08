@@ -1,5 +1,6 @@
 import { cache } from "react"
 
+import { githubRawBase } from "@/lib/github-url"
 import readmeAssets from "@/lib/readme-assets.json"
 import {
   GITHUB_HOME,
@@ -48,10 +49,6 @@ const ASSET_MAP = readmeAssets as Record<string, string>
 const ASSET_ENTRIES = Object.entries(ASSET_MAP).sort(
   ([a], [b]) => b.length - a.length
 )
-
-export function githubRawBase(repo: string, branch: string): string {
-  return `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${repo}/${branch}/`
-}
 
 async function fetchGitHub(path: string): Promise<Response> {
   return fetch(`${GITHUB_API}${path}`, {

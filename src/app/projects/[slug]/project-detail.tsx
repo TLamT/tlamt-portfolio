@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button"
 import { GithubIcon } from "@/components/icons"
 import { Markdown } from "@/components/markdown"
 import { useLocale, useT } from "@/lib/i18n"
-import { githubRawBase, type Project } from "@/lib/github"
+import { githubRawBase } from "@/lib/github-url"
+import type { Project } from "@/lib/github"
 import { localeHref } from "@/lib/site"
 
 function formatDate(iso: string, locale: "zh-HK" | "en"): string {
