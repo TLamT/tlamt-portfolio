@@ -4,7 +4,7 @@ export type ProjectMeta = {
   description: string
   tags: string[]
   featured?: boolean
-  liveUrl?: string
+  liveUrl?: string | null
   nameEn: string
   descriptionEn: string
   why: string
