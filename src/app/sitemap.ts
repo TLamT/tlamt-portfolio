@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 
-import { PROJECT_META } from "@/lib/projects"
+import { MERGED_IDS } from "@/lib/project-meta"
 import { SITE_URL } from "@/lib/site"
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const pages = [
     { path: "", priority: 1 },
-    ...Object.keys(PROJECT_META).map((slug) => ({
+    ...MERGED_IDS.map((slug) => ({
       path: `/projects/${slug}`,
       priority: 0.7,
     })),

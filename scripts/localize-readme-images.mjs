@@ -5,6 +5,7 @@ import path from "node:path"
 
 const ROOT = process.cwd()
 const META_FILE = path.join(ROOT, "src/lib/projects.ts")
+const GENERATED_FILE = path.join(ROOT, "src/lib/generated-projects.json")
 const OUT_DIR = path.join(ROOT, "public/projects/readme")
 const MAP_FILE = path.join(ROOT, "src/lib/readme-assets.json")
 const USERNAME = "TLamT"
@@ -12,9 +13,18 @@ const MAX_BYTES = 2 * 1024 * 1024
 
 function repoIds() {
   const source = readFileSync(META_FILE, "utf8")
-  return [...source.matchAll(/^  (?:"([^"]+)"|([A-Za-z0-9_-]+)):\s*\{/gm)]
-    .map((m) => m[1] ?? m[2])
-    .filter((id) => id !== "tlamt-portfolio")
+  const manual = [...source.matchAll(/^  (?:"([^"]+)"|([A-Za-z0-9_-]+)):\s*\{/gm)].map(
+    (m) => m[1] ?? m[2]
+  )
+  let generated = []
+  try {
+    generated = Object.keys(JSON.parse(readFileSync(GENERATED_FILE, "utf8")))
+  } catch {
+    // No generated copy yet.
+  }
+  return [...new Set([...manual, ...generated])].filter(
+    (id) => id !== "tlamt-portfolio"
+  )
 }
 
 function imageUrls(markdown) {
