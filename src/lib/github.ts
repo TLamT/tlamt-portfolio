@@ -99,8 +99,22 @@ export const getProjects = cache(async (): Promise<Project[]> => {
 
   const repos: GitHubRepo[] = await res.json()
 
-  return repos
-    .filter((r) => !r.fork && !r.archived && !r.private && !SKIP.has(r.name))
+  const visible: GitHubRepo[] = []
+  for (const repo of repos) {
+    if (repo.fork || repo.archived || repo.private || SKIP.has(repo.name)) {
+      continue
+    }
+    // With copy or a description there is something to show. Otherwise only
+    // keep the card if a README exists (the Action will write copy for it);
+    // a repo with neither is hidden until it has something to say.
+    if (metaFor(repo.name) || repo.description) {
+      visible.push(repo)
+    } else if (await getReadme(repo.name, repo.default_branch)) {
+      visible.push(repo)
+    }
+  }
+
+  return visible
     .map((r) => toProject(r))
     .sort((a, b) => {
       const featured = Number(Boolean(b.featured)) - Number(Boolean(a.featured))
@@ -113,11 +127,13 @@ export const getProject = cache(
     const manual = PROJECT_META[slug]
     const auto = GENERATED[slug]
 
-    // Unknown slug: only show it if the repo really exists.
+    // Unknown slug: only show it if the repo really exists and is public.
     if (!manual && !auto) {
       const res = await fetchGitHub(`/repos/${GITHUB_USERNAME}/${slug}`)
       if (!res.ok) return null
-      return toProject(await res.json())
+      const repo: GitHubRepo = await res.json()
+      if (repo.private) return null
+      return toProject(repo)
     }
 
     const res = await fetchGitHub(`/repos/${GITHUB_USERNAME}/${slug}`)

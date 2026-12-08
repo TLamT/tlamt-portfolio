@@ -62,8 +62,8 @@ Ground rules:
 - `generated-projects.json` is machine-owned. Do not edit a single entry by hand — the next `sourceHash` change overwrites it.
 - To change copy permanently, add an entry to `src/lib/projects.ts`; it always wins.
 - To hide a project, make the repo private or archive it. The next run prunes the entry and the detail page 404s.
-- To regenerate everything: `npm run generate-copy -- --force`. To preview without calling AI: `npm run generate-copy -- --dry-run`. `--force` and `--only` never touch hand-written entries.
-- A repo with no README still gets conservative copy from its description; if it has neither, it is skipped without failing the run.
+- To regenerate everything: `npm run generate-copy -- --force`. To preview without calling AI: `npm run generate-copy -- --dry-run`. A dry run still reads READMEs to compute change hashes, but never calls AI and never writes. `--force` and `--only` never touch hand-written entries.
+- A repo with no README still gets conservative copy from its description; if it has neither, it is skipped without failing the run and stays hidden from the homepage until it has a description or README.
 
 ## Add a project
 

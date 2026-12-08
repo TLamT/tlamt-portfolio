@@ -265,6 +265,8 @@ function metaFor(slug: string): ProjectMeta | undefined {
 ```
 
 - `getProjects()`：filter 不變，`toProject(r)` 改用 `metaFor(r.name)`。
+- 首頁可見性：有手寫／自動文案或 repo `description` → 照出；兩樣都冇但 README 存在 →
+  照出（Action 會補文案）；連 README 都冇 → 隱藏，唔出空 card。
 - `getProjects()` 嘅 GitHub 失敗 fallback：由 `Object.values(PROJECT_META)` 改成
   `[...Object.values(PROJECT_META), ...GENERATED entries 唔喺 PROJECT_META 嘅]`，
   令自動 project 唔會因為 rate limit 或 GitHub 短暫故障而消失。
@@ -273,7 +275,7 @@ function metaFor(slug: string): ProjectMeta | undefined {
      網站唔會因為 GitHub outage 而 404 咗手寫 project。
   2. `GENERATED[slug]` 有（自動）→ 用，但**要求 repo 仍然存在**：
      GitHub 404 → `null`（就算 prune 未跑到，都唔會留低死 link）。
-  3. 兩者都冇 → `GET /repos/TLamT/{slug}`；404 → `null`（真係唔存在先 404）。
+  3. 兩者都冇 → `GET /repos/TLamT/{slug}`；404 → `null`（真係唔存在先 404）；private → `null`。
   4. 存在 → 用 `toProject(repo)`，冇 meta 時 fallback：
      `name = repo.name`、`description = repo.description ?? 現有中文 fallback`、
      `why`/`learned` = 空（detail page 本身已經有條件渲染）。
