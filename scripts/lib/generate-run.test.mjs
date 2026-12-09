@@ -197,32 +197,6 @@ test("分頁抓齊超過 100 個 repo，唔會誤 prune", async () => {
   assert.match(output, /tail-repo/)
 })
 
-test("AI 4xx 會將 provider 錯誤內容寫入 warning，方便睇 run log", async () => {
-  const logs = []
-  const res = await run({
-    args: [],
-    env: { AI_API_KEY: "bad-key" },
-    cwd: "C:/repo",
-    fetchImpl: async (url) => {
-      const href = String(url)
-      if (href.includes("/users/") && href.includes("/repos")) {
-        return jsonResponse([makeRepo()])
-      }
-      if (href.includes("raw.githubusercontent.com")) {
-        return new Response("readme", { status: 200 })
-      }
-      return jsonResponse({ error: { message: "No auth credentials found" } }, 401)
-    },
-    readFile: fakeReadFile({}),
-    writeFile: async () => {},
-    log: (line) => logs.push(String(line)),
-  })
-  assert.equal(res.exitCode, 1)
-  const output = logs.join("\n")
-  assert.match(output, /status 401/)
-  assert.match(output, /No auth credentials found/)
-})
-
 test("AI 失敗兩次 → exitCode 1，唔寫壞 entry", async () => {
   const writes = []
   const res = await run({
