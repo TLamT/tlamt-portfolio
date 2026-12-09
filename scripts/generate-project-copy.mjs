@@ -85,7 +85,17 @@ async function callAI({ env, prompt, fetchImpl }) {
     signal: AbortSignal.timeout(60000),
   })
   if (!res.ok) {
-    throw new Error(`AI request failed with status ${res.status}`)
+    // Include the provider's error body: 401/404/429 all need different fixes
+    // and the status code alone does not say which model or key was rejected.
+    let detail = ""
+    try {
+      detail = (await res.text()).replace(/\s+/g, " ").slice(0, 300)
+    } catch {
+      detail = ""
+    }
+    throw new Error(
+      `AI request failed with status ${res.status}${detail ? `: ${detail}` : ""}`
+    )
   }
   const data = await res.json()
   return data?.choices?.[0]?.message?.content ?? ""
